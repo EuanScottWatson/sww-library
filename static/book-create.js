@@ -32,7 +32,15 @@
       }
       const token = entry.querySelector('[name="lookup_token"]');
       if (token) token.value = result.token || '';
-      notice.querySelector('[data-lookup-message]').textContent = result.existing_book ? 'This ISBN is already in the household catalogue. Saving adds your reading record.' : 'Book details loaded. Review them while covers arrive below.';
+      const message = notice.querySelector('[data-lookup-message]');
+      if (result.existing_book) {
+        const link = document.createElement('a');
+        link.href = `/books/${encodeURIComponent(result.existing_book)}/`;
+        link.textContent = 'Open the existing book';
+        message.replaceChildren('This ISBN is already in the household catalogue. ', link, ' to add a reading record.');
+      } else {
+        message.textContent = 'Book details loaded. Review them while covers arrive below.';
+      }
       await search.search(new URLSearchParams({isbn, q: result.fields.title || '', author: result.fields.author || ''}));
     } catch (error) {
       if (current !== sequence) return;

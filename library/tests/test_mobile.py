@@ -106,3 +106,40 @@ class MobileCatalogueTests(TestCase):
         self.assertEqual(record.status, ReadingRecord.Status.READ)
         self.assertEqual(record.current_page, 240)
         self.assertContains(self.client.get(reverse("stats")), "240 pages")
+
+    def test_shelves_and_catalogue_details_use_signed_in_reader(self):
+        """
+        Keep shelf edits private while allowing shared catalogue corrections.
+        """
+        self.client.force_login(self.reader)
+        other_shelf = Shelf.objects.create(user=self.other, name="Other reader shelf")
+        response = self.client.post(
+            reverse("book_shelves", args=[self.book.pk]),
+            {"new_shelf": "Favourites", "shelves": [other_shelf.pk]},
+            QUERY_STRING=f"user={self.other.pk}",
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Shelf.objects.get(user=self.reader, name="Favourites").books.filter(pk=self.book.pk).exists())
+        self.assertFalse(other_shelf.books.filter(pk=self.book.pk).exists())
+        response = self.client.post(reverse("book_pages", args=[self.book.pk]), {"page_count": "321"})
+        self.assertEqual(response.status_code, 302)
+        self.book.refresh_from_db()
+        self.assertEqual(self.book.effective_page_count, 321)
+        self.assertContains(self.client.get(reverse("book_detail", args=[self.book.pk])), "321")
+        self.assertContains(self.client.get(reverse("author_detail", args=[self.book.authors.first().pk])), "A Writer")
+
+    def test_csrf_and_other_readers_reading_records_are_protected(self):
+        """
+        Reject unprotected writes and attempts to edit another reader's record.
+        """
+        from django.test import Client
+
+        self.client.force_login(self.reader)
+        other_record = ReadingRecord.objects.get(user=self.other, book=self.other_book)
+        self.assertEqual(self.client.get(reverse("reading_edit", args=[other_record.pk])).status_code, 404)
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.reader)
+        response = csrf_client.post(reverse("book_pages", args=[self.book.pk]), {"page_count": "321"})
+        self.assertEqual(response.status_code, 403)
+        self.book.refresh_from_db()
+        self.assertIsNone(self.book.page_count_override)
