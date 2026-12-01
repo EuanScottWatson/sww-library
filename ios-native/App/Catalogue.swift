@@ -57,6 +57,9 @@ struct CatalogueScreen: View {
                             ForEach(catalogue.profiles) { reader in Text(reader.name).tag(Optional(reader.id)) }
                         }
                     }
+                    NavigationLink {
+                        WebsiteScreen(title: "Library filters", path: "/library/?user=\(profile ?? 0)", server: server)
+                    } label: { Label("Filters and sorting", systemImage: "line.3.horizontal.decrease.circle") }
                     ForEach(catalogue.books.filter { query.isEmpty || "\($0.title) \($0.authors) \($0.isbn) \($0.asin)".localizedCaseInsensitiveContains(query) }) { book in
                         NavigationLink {
                             WebsiteScreen(title: book.title, path: "/books/\(book.id)/?user=\(profile ?? 0)", server: server)
@@ -117,15 +120,20 @@ struct AuthorsScreen: View {
     var body: some View {
         Group {
             if let authors {
-                List(authors.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }) { author in
+                List {
                     NavigationLink {
-                        WebsiteScreen(title: author.name, path: "/authors/\(author.id)/", server: server)
-                    } label: {
-                        VStack(alignment: .leading) {
-                            Text(author.name).font(.headline)
-                            Text("\(author.book_count) \(author.book_count == 1 ? "book" : "books") in catalogue")
-                                .font(.subheadline).foregroundStyle(.secondary)
-                        }.padding(.vertical, 3)
+                        WebsiteScreen(title: "Author filters", path: "/authors/", server: server)
+                    } label: { Label("Filters and sorting", systemImage: "line.3.horizontal.decrease.circle") }
+                    ForEach(authors.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }) { author in
+                        NavigationLink {
+                            WebsiteScreen(title: author.name, path: "/authors/\(author.id)/", server: server)
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(author.name).font(.headline)
+                                Text("\(author.book_count) \(author.book_count == 1 ? "book" : "books") in catalogue")
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }.padding(.vertical, 3)
+                        }
                     }
                 }.searchable(text: $query, prompt: "Author name").refreshable { await load() }
             } else if loading { ProgressView("Loading authors…") }

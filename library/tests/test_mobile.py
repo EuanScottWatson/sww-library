@@ -143,3 +143,24 @@ class MobileCatalogueTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.book.refresh_from_db()
         self.assertIsNone(self.book.page_count_override)
+
+    def test_book_detail_tools_and_manual_cover_selection(self):
+        """
+        Keep book editing, metadata review and cover selection available to the app.
+        """
+        self.client.force_login(self.reader)
+        for route in ("book_detail", "book_edit", "metadata_review", "book_identify", "reading_add"):
+            self.assertEqual(self.client.get(reverse(route, args=[self.book.pk])).status_code, 200)
+        cover = "https://covers.openlibrary.org/b/id/1234-L.jpg"
+        response = self.client.post(
+            reverse("book_identify", args=[self.book.pk]),
+            {
+                "provider": "cover_selection",
+                "cover_url": cover,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.book.refresh_from_db()
+        self.assertEqual(self.book.cover_url, cover)
+        self.assertTrue(self.book.cover_locked)
+        self.assertEqual(self.book.isbn13, "9780000000001")

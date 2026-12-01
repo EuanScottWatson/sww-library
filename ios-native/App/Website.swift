@@ -106,7 +106,12 @@ struct WebsiteScreen: View {
         .overlay(alignment: .top) { if browser.loading { ProgressView().controlSize(.small) } }
         .task(id: server + path) { browser.open(server: server, path: path) }
         .onChange(of: active) { isActive in
-            if isActive && browser.webView.url?.path == "/accounts/login/" { browser.webView.reload() }
+            guard isActive, let currentPath = browser.webView.url?.path else { return }
+            let dashboardNeedsRefresh = path == "/" && currentPath == "/"
+            let statisticsNeedRefresh = path == "/stats/" && currentPath == "/stats/"
+            if currentPath == "/accounts/login/" || dashboardNeedsRefresh || statisticsNeedRefresh {
+                browser.webView.reload()
+            }
         }
     }
 }
