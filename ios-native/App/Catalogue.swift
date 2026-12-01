@@ -46,6 +46,7 @@ struct CatalogueScreen: View {
     @State private var query = ""
     @State private var error: String?
     @State private var loading = false
+    @State private var requestID = UUID()
 
     var body: some View {
         Group {
@@ -90,17 +91,20 @@ struct CatalogueScreen: View {
     }
 
     private func load() async {
-        loading = true; defer { loading = false }
+        let currentRequest = UUID()
+        requestID = currentRequest
+        loading = true
+        defer { if requestID == currentRequest { loading = false } }
         let requestedProfile = profile
         do {
             let suffix = requestedProfile.map { "?user=\($0)" } ?? ""
             let result: Catalogue = try await fetchLibrary("/api/mobile/catalogue/" + suffix, server: server)
-            guard profile == requestedProfile else { return }
+            guard requestID == currentRequest, profile == requestedProfile else { return }
             catalogue = result
             if profile == nil { profile = result.profile }
             error = nil
         } catch {
-            if profile == requestedProfile {
+            if requestID == currentRequest, profile == requestedProfile {
                 if let libraryError = error as? LibraryError, case .authentication = libraryError { catalogue = nil }
                 self.error = error.localizedDescription
             }
@@ -116,6 +120,7 @@ struct AuthorsScreen: View {
     @State private var query = ""
     @State private var error: String?
     @State private var loading = false
+    @State private var requestID = UUID()
 
     var body: some View {
         Group {
@@ -145,9 +150,17 @@ struct AuthorsScreen: View {
     }
 
     private func load() async {
-        loading = true; defer { loading = false }
-        do { let result: Authors = try await fetchLibrary("/api/mobile/authors/", server: server); authors = result.authors; error = nil }
-        catch {
+        let currentRequest = UUID()
+        requestID = currentRequest
+        loading = true
+        defer { if requestID == currentRequest { loading = false } }
+        do {
+            let result: Authors = try await fetchLibrary("/api/mobile/authors/", server: server)
+            guard requestID == currentRequest else { return }
+            authors = result.authors
+            error = nil
+        } catch {
+            guard requestID == currentRequest else { return }
             if let libraryError = error as? LibraryError, case .authentication = libraryError { authors = nil }
             self.error = error.localizedDescription
         }
