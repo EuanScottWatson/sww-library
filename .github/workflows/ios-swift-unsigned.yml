@@ -15,22 +15,6 @@ jobs:
         run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
       - name: Generate Xcode project
         run: xcodegen generate --spec ios-native/project.yml
-      - name: Prepare isolated simulator server
-        run: |
-          python3 -m venv "$RUNNER_TEMP/library-venv"
-          "$RUNNER_TEMP/library-venv/bin/pip" install -r requirements.txt
-          export SQLITE_PATH="$RUNNER_TEMP/library-ui.sqlite3"
-          export DJANGO_REQUIRE_LOGIN=false
-          "$RUNNER_TEMP/library-venv/bin/python" manage.py migrate --noinput
-          "$RUNNER_TEMP/library-venv/bin/python" manage.py shell -c 'from django.contrib.auth.models import User; from library.models import Author, Book, ReadingRecord; u=User.objects.create_user(username="simulator"); a=Author.objects.create(name="Simulator Sample Author"); b=Book.objects.create(title="Simulator Sample Book"); b.authors.add(a); ReadingRecord.objects.create(user=u, book=b)'
-          "$RUNNER_TEMP/library-venv/bin/python" manage.py runserver 127.0.0.1:18782 --noreload >"$RUNNER_TEMP/library-server.log" 2>&1 &
-          for i in {1..30}; do curl -fsS http://127.0.0.1:18782/api/mobile/catalogue/ >/dev/null && break; sleep 1; done
-      - name: Run iPhone simulator test
-        run: |
-          DEVICE_ID=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["udid"] for a in d["devices"].values() for x in a if x["name"].startswith("iPhone")))')
-          xcodebuild test -project ios-native/LibraryNative.xcodeproj -scheme LibraryNative \
-            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
-            -derivedDataPath "$RUNNER_TEMP/library-simulator" CODE_SIGNING_ALLOWED=NO
       - name: Build unsigned iPhone app
         run: |
           xcodebuild -project ios-native/LibraryNative.xcodeproj -scheme LibraryNative \
@@ -48,3 +32,20 @@ jobs:
           path: ${{ runner.temp }}/package/SWW-Library-unsigned.ipa
           if-no-files-found: error
           retention-days: 7
+      - name: Prepare isolated simulator server
+        run: |
+          python3 -m venv "$RUNNER_TEMP/library-venv"
+          "$RUNNER_TEMP/library-venv/bin/pip" install -r requirements.txt
+          export SQLITE_PATH="$RUNNER_TEMP/library-ui.sqlite3"
+          export DJANGO_REQUIRE_LOGIN=false
+          "$RUNNER_TEMP/library-venv/bin/python" manage.py migrate --noinput
+          "$RUNNER_TEMP/library-venv/bin/python" manage.py shell -c 'from django.contrib.auth.models import User; from library.models import Author, Book, ReadingRecord; u=User.objects.create_user(username="simulator"); a=Author.objects.create(name="Simulator Sample Author"); b=Book.objects.create(title="Simulator Sample Book"); b.authors.add(a); ReadingRecord.objects.create(user=u, book=b)'
+          "$RUNNER_TEMP/library-venv/bin/python" manage.py runserver 127.0.0.1:18782 --noreload >"$RUNNER_TEMP/library-server.log" 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:18782/api/mobile/catalogue/ >/dev/null && break; sleep 1; done
+      - name: Run iPhone simulator test
+        timeout-minutes: 8
+        run: |
+          DEVICE_ID=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["udid"] for a in d["devices"].values() for x in a if x["name"].startswith("iPhone")))')
+          xcodebuild test -project ios-native/LibraryNative.xcodeproj -scheme LibraryNative \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+            -derivedDataPath "$RUNNER_TEMP/library-simulator" CODE_SIGNING_ALLOWED=NO
