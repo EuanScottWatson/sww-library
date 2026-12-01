@@ -50,6 +50,7 @@ struct CatalogueScreen: View {
         Group {
             if let catalogue {
                 List {
+                    if let error { Text(error).foregroundStyle(.red) }
                     if catalogue.profiles.count > 1 {
                         Picker("Reader", selection: $profile) {
                             ForEach(catalogue.profiles) { reader in Text(reader.name).tag(Optional(reader.id)) }
@@ -79,8 +80,8 @@ struct CatalogueScreen: View {
             else { ErrorView(message: error, showHome: showHome, retry: { Task { await load() } }) }
         }
         .navigationTitle("Library")
-        .task(id: server) { profile = nil; await load() }
-        .onChange(of: profile) { _ in Task { await load() } }
+        .task(id: server) { catalogue = nil; profile = nil; await load() }
+        .onChange(of: profile) { _ in catalogue = nil; Task { await load() } }
     }
 
     private func load() async {
@@ -91,7 +92,7 @@ struct CatalogueScreen: View {
             catalogue = result
             if profile == nil { profile = result.profile }
             error = nil
-        } catch { self.error = error.localizedDescription; if catalogue == nil { catalogue = nil } }
+        } catch { self.error = error.localizedDescription }
     }
 }
 
@@ -121,7 +122,7 @@ struct AuthorsScreen: View {
             else { ErrorView(message: error, showHome: showHome, retry: { Task { await load() } }) }
         }
         .navigationTitle("Authors")
-        .task(id: server) { await load() }
+        .task(id: server) { authors = nil; await load() }
     }
 
     private func load() async {
