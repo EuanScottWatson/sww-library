@@ -24,8 +24,23 @@ targets:
         MARKETING_VERSION: '1.0.0'
         CODE_SIGN_STYLE: Automatic
         INFOPLIST_FILE: App/Info.plist
+  LibraryNativeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: LibraryNative
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: uk.sww.library.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: LibraryNative
 schemes:
   LibraryNative:
     build:
       targets:
         LibraryNative: all
+    test:
+      targets:
+        - LibraryNativeUITests
