@@ -233,7 +233,10 @@ preconfigured home and Tailscale addresses; use HTTPS for other addresses.
 
 The GitHub Actions workflow **Build Swift iPhone app** generates the Xcode
 project with XcodeGen and builds an unsigned IPA artifact, suitable for the
-same sideloading workflow as the other household apps. To build locally on a Mac,
+same sideloading workflow as the other household apps. The artifact is uploaded
+before the simulator tests run; check that the complete workflow passed before
+using it. Tests use a disposable database and a deterministic ISBN provider.
+To build locally on a Mac,
 install XcodeGen, run `xcodegen generate --spec ios-native/project.yml`, and open
 `ios-native/LibraryNative.xcodeproj`. The running Django service must include
 the mobile endpoints before native browsing will work.
