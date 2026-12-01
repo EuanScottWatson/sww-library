@@ -46,7 +46,7 @@ final class LibraryUITests: XCTestCase {
         isbn.tap()
         isbn.typeText("9780140328721")
         web.buttons["Fill book details"].tap()
-        let loaded = web.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Book details loaded")).firstMatch
+        let loaded = web.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Book details loaded")).firstMatch
         XCTAssertTrue(loaded.waitForExistence(timeout: 30))
         let add = web.buttons["Add book"]
         scrollTo(add, in: web)
