@@ -66,10 +66,12 @@ struct ServerSettings: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Library server") {
+                Section {
                     TextField("Server address", text: $draft)
                         .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                     if invalid { Text("Enter an HTTP or HTTPS address.").foregroundStyle(.red) }
+                } header: {
+                    Text("Library server")
                 } footer: {
                     Text("Use the home server address on Wi-Fi, or a private HTTPS or Tailscale address when away.")
                 }
