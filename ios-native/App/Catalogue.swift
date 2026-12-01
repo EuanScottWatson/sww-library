@@ -39,6 +39,7 @@ func fetchLibrary<T: Decodable>(_ path: String, server: String) async throws -> 
 
 struct CatalogueScreen: View {
     let server: String
+    let active: Bool
     let showHome: () -> Void
     @State private var catalogue: Catalogue?
     @State private var profile: Int?
@@ -82,6 +83,7 @@ struct CatalogueScreen: View {
         .navigationTitle("Library")
         .task(id: server) { catalogue = nil; profile = nil; await load() }
         .onChange(of: profile) { _ in catalogue = nil; Task { await load() } }
+        .onChange(of: active) { if $0 { Task { await load() } } }
     }
 
     private func load() async {
@@ -94,12 +96,18 @@ struct CatalogueScreen: View {
             catalogue = result
             if profile == nil { profile = result.profile }
             error = nil
-        } catch { if profile == requestedProfile { self.error = error.localizedDescription } }
+        } catch {
+            if profile == requestedProfile {
+                if let libraryError = error as? LibraryError, case .authentication = libraryError { catalogue = nil }
+                self.error = error.localizedDescription
+            }
+        }
     }
 }
 
 struct AuthorsScreen: View {
     let server: String
+    let active: Bool
     let showHome: () -> Void
     @State private var authors: [Author]?
     @State private var query = ""
@@ -125,12 +133,16 @@ struct AuthorsScreen: View {
         }
         .navigationTitle("Authors")
         .task(id: server) { authors = nil; await load() }
+        .onChange(of: active) { if $0 { Task { await load() } } }
     }
 
     private func load() async {
         loading = true; defer { loading = false }
         do { let result: Authors = try await fetchLibrary("/api/mobile/authors/", server: server); authors = result.authors; error = nil }
-        catch { self.error = error.localizedDescription }
+        catch {
+            if let libraryError = error as? LibraryError, case .authentication = libraryError { authors = nil }
+            self.error = error.localizedDescription
+        }
     }
 }
 

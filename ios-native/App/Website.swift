@@ -77,6 +77,7 @@ struct WebsiteScreen: View {
     let title: String
     let path: String
     let server: String
+    var active = true
     @StateObject private var browser = BrowserModel()
 
     var body: some View {
@@ -104,5 +105,8 @@ struct WebsiteScreen: View {
         }
         .overlay(alignment: .top) { if browser.loading { ProgressView().controlSize(.small) } }
         .task(id: server + path) { browser.open(server: server, path: path) }
+        .onChange(of: active) { isActive in
+            if isActive && browser.webView.url?.path == "/accounts/login/" { browser.webView.reload() }
+        }
     }
 }

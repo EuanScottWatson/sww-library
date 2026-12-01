@@ -16,31 +16,31 @@ struct LibraryRoot: View {
     var body: some View {
         TabView(selection: $tab) {
             NavigationStack {
-                WebsiteScreen(title: "Home", path: "/", server: serverURL)
+                WebsiteScreen(title: "Home", path: "/", server: serverURL, active: tab == 0)
                     .toolbar { settingsButton }
             }
             .tabItem { Label("Home", systemImage: "house") }.tag(0)
 
             NavigationStack {
-                CatalogueScreen(server: serverURL, showHome: { tab = 0 })
+                CatalogueScreen(server: serverURL, active: tab == 1, showHome: { tab = 0 })
                     .toolbar { settingsButton }
             }
             .tabItem { Label("Library", systemImage: "books.vertical") }.tag(1)
 
             NavigationStack {
-                AuthorsScreen(server: serverURL, showHome: { tab = 0 })
+                AuthorsScreen(server: serverURL, active: tab == 2, showHome: { tab = 0 })
                     .toolbar { settingsButton }
             }
             .tabItem { Label("Authors", systemImage: "person.2") }.tag(2)
 
             NavigationStack {
-                WebsiteScreen(title: "Statistics", path: "/stats/", server: serverURL)
+                WebsiteScreen(title: "Statistics", path: "/stats/", server: serverURL, active: tab == 3)
                     .toolbar { settingsButton }
             }
             .tabItem { Label("Statistics", systemImage: "chart.bar") }.tag(3)
 
             NavigationStack {
-                WebsiteScreen(title: "Add book", path: "/books/new/", server: serverURL)
+                WebsiteScreen(title: "Add book", path: "/books/new/", server: serverURL, active: tab == 4)
                     .toolbar { settingsButton }
             }
             .tabItem { Label("Add book", systemImage: "plus.book.closed") }.tag(4)

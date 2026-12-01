@@ -37,15 +37,19 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/library-venv"
           "$RUNNER_TEMP/library-venv/bin/pip" install -r requirements.txt
           export SQLITE_PATH="$RUNNER_TEMP/library-ui.sqlite3"
-          export DJANGO_REQUIRE_LOGIN=false
+          export DJANGO_REQUIRE_LOGIN=true
           "$RUNNER_TEMP/library-venv/bin/python" manage.py migrate --noinput
-          "$RUNNER_TEMP/library-venv/bin/python" manage.py shell -c 'from django.contrib.auth.models import User; from library.models import Author, Book, ReadingRecord; u=User.objects.create_user(username="simulator"); a=Author.objects.create(name="Simulator Sample Author"); b=Book.objects.create(title="Simulator Sample Book"); b.authors.add(a); ReadingRecord.objects.create(user=u, book=b)'
-          "$RUNNER_TEMP/library-venv/bin/python" manage.py runserver 127.0.0.1:18782 --noreload >"$RUNNER_TEMP/library-server.log" 2>&1 &
-          for i in {1..30}; do curl -fsS http://127.0.0.1:18782/api/mobile/catalogue/ >/dev/null && break; sleep 1; done
+          "$RUNNER_TEMP/library-venv/bin/python" manage.py shell -c 'from django.contrib.auth.models import User; from library.models import Author, Book, ReadingRecord; u=User.objects.create_user(username="simulator", password="simulator-password"); a=Author.objects.create(name="Simulator Sample Author"); b=Book.objects.create(title="Simulator Sample Book", page_count=180); b.authors.add(a); ReadingRecord.objects.create(user=u, book=b, status="reading", current_page=10)'
+          "$RUNNER_TEMP/library-venv/bin/python" ios-native/UITestFixtures/server.py >"$RUNNER_TEMP/library-server.log" 2>&1 &
+          for i in {1..30}; do curl -fsS http://127.0.0.1:18782/accounts/login/ >/dev/null && break; sleep 1; done
       - name: Run iPhone simulator test
-        timeout-minutes: 8
+        timeout-minutes: 15
         run: |
           DEVICE_ID=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["udid"] for a in d["devices"].values() for x in a if x["name"].startswith("iPhone")))')
           xcodebuild test -project ios-native/LibraryNative.xcodeproj -scheme LibraryNative \
             -destination "platform=iOS Simulator,id=$DEVICE_ID" \
             -derivedDataPath "$RUNNER_TEMP/library-simulator" CODE_SIGNING_ALLOWED=NO
+      - name: Verify simulator changes in the isolated database
+        run: |
+          export SQLITE_PATH="$RUNNER_TEMP/library-ui.sqlite3"
+          "$RUNNER_TEMP/library-venv/bin/python" manage.py shell -c 'from library.models import Book, ReadingRecord; b=Book.objects.get(title="Simulator ISBN Book"); assert b.isbn13 == "9780140328721" and b.effective_page_count == 240; assert ReadingRecord.objects.filter(book=b, user__username="simulator").exists(); r=ReadingRecord.objects.get(book__title="Simulator Sample Book", user__username="simulator"); assert r.status == "read" and r.current_page == 180; print("ISBN lookup, book creation and completed read verified")'

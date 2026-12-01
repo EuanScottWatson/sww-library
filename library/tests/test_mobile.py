@@ -61,3 +61,48 @@ class MobileCatalogueTests(TestCase):
         self.assertEqual(response.json()["authors"][0]["name"], "A Writer")
         self.assertEqual(response.json()["authors"][0]["book_count"], 1)
         self.assertEqual(len(response.json()["authors"]), 1)
+
+    def test_isbn_lookup_create_and_complete_reading(self):
+        """
+        Preserve provider fields, reading transitions and statistics through the website.
+        """
+        from unittest.mock import patch
+
+        from library.metadata import BookMetadata
+
+        metadata = BookMetadata(
+            "9780140328721", "A New Book", "A New Author", 240, 1988, "Publisher", "", "Description", "", ""
+        )
+        self.client.force_login(self.reader)
+        with patch("library.discovery_views.lookup_isbn_metadata", return_value=metadata):
+            result = self.client.get(reverse("discover_books"), {"source": "metadata", "isbn": metadata.isbn13}).json()
+        self.assertEqual(result["fields"]["title"], "A New Book")
+        self.assertTrue(result["token"])
+        response = self.client.post(
+            reverse("book_create"),
+            {
+                **result["fields"],
+                "lookup_token": result["token"],
+                "status": ReadingRecord.Status.WANT,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        book = Book.objects.get(isbn13=metadata.isbn13)
+        self.assertEqual(book.effective_page_count, 240)
+        record = ReadingRecord.objects.get(user=self.reader, book=book)
+        response = self.client.post(
+            reverse("reading_edit", args=[record.pk]),
+            {
+                "status": ReadingRecord.Status.READ,
+                "started_on": "",
+                "finished_on": "",
+                "current_page": "",
+                "rating": "",
+                "notes": "",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        record.refresh_from_db()
+        self.assertEqual(record.status, ReadingRecord.Status.READ)
+        self.assertEqual(record.current_page, 240)
+        self.assertContains(self.client.get(reverse("stats")), "240 pages")
