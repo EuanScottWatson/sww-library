@@ -86,13 +86,15 @@ struct CatalogueScreen: View {
 
     private func load() async {
         loading = true; defer { loading = false }
+        let requestedProfile = profile
         do {
-            let suffix = profile.map { "?user=\($0)" } ?? ""
+            let suffix = requestedProfile.map { "?user=\($0)" } ?? ""
             let result: Catalogue = try await fetchLibrary("/api/mobile/catalogue/" + suffix, server: server)
+            guard profile == requestedProfile else { return }
             catalogue = result
             if profile == nil { profile = result.profile }
             error = nil
-        } catch { self.error = error.localizedDescription }
+        } catch { if profile == requestedProfile { self.error = error.localizedDescription } }
     }
 }
 
