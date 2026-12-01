@@ -1,0 +1,11 @@
+{% extends 'library/base.html' %}
+{% load static %}
+{% block title %}Review metadata · {{ book.title }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'book_detail' book.id %}">← Back to {{ book.title }}</a>
+<h1>Review book metadata</h1>
+<p class="lede">Compare provider suggestions with your saved details. Protected fields stay as they are. Unlock a field in Edit book details if you want to replace it. Your recorded page count is always kept.</p>
+<form class="panel isbn-lookup" data-metadata-search><label>Paperback ISBN<input name="isbn" value="{{ book.isbn13|default:'' }}" required></label><button type="submit">Find suggestions</button><a class="small-action" href="{% url 'book_edit' book.id %}">Edit details and protection</a></form>
+<div id="metadata-preview" aria-live="polite"></div>
+<script src="{% static 'metadata-review.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,34 @@
+name: Build Swift iPhone app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate --spec ios-native/project.yml
+      - name: Build unsigned iPhone app
+        run: |
+          xcodebuild -project ios-native/LibraryNative.xcodeproj -scheme LibraryNative \
+            -configuration Release -sdk iphoneos -derivedDataPath "$RUNNER_TEMP/library-build" \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p "$RUNNER_TEMP/package/Payload"
+          cp -R "$RUNNER_TEMP/library-build/Build/Products/Release-iphoneos/SWWLibrary.app" "$RUNNER_TEMP/package/Payload/"
+          cd "$RUNNER_TEMP/package"
+          zip -qry SWW-Library-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sww-library-unsigned-ios
+          path: ${{ runner.temp }}/package/SWW-Library-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7

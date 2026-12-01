@@ -1,0 +1,16 @@
+{% load humanize %}
+<a class="library-book author-book author-status-book" href="{% url 'book_detail' item.book.id %}?user={{ profile.id }}">
+  {% if item.book.cover_url %}<img src="{{ item.book.cover_card_url }}" alt="Cover of {{ item.book.title }}" loading="lazy">{% else %}<div class="cover-placeholder">{{ item.book.title }}</div>{% endif %}
+  <h2>{{ item.book.title }}</h2>
+  <p>{% if item.book.published_year %}First published {{ item.book.published_year }}{% endif %}</p>
+  <div class="book-facts">
+    <span>Pages: {% if item.total_pages %}{{ item.total_pages|intcomma }}{% else %}Unknown{% endif %}</span>
+    {% if item.started_on %}<span>Started: {{ item.started_on|date:'d/m/Y' }}</span>{% endif %}
+    {% if item.finished_on %}<span>Finished: {{ item.finished_on|date:'d/m/Y' }}</span>{% endif %}
+  </div>
+  <div class="library-progress">
+    <div class="library-progress-heading"><span>{{ status_label }}</span><strong>{% if item.progress_percent != None %}{{ item.progress_percent }}%{% else %}—{% endif %}</strong></div>
+    <div class="library-progress-track" role="progressbar" aria-label="{{ status_label }} progress for {{ item.book.title }}" aria-valuemin="0" aria-valuemax="100"{% if item.progress_percent != None %} aria-valuenow="{{ item.progress_percent }}"{% endif %}><span style="width:{{ item.progress_percent|default:0 }}%"></span></div>
+    {% if item.total_pages %}<small>{{ item.current_page|intcomma }} of {{ item.total_pages|intcomma }} pages</small>{% endif %}
+  </div>
+</a>

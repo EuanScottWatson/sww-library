@@ -1,0 +1,73 @@
+{% extends 'library/base.html' %}
+{% load humanize library_extras %}
+{% block title %}{{ author.name }} · The SWW Library{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'book_list' %}?user={{ profile.id }}">← Back to library</a>
+<section class="library-head author-head">
+  <div class="author-intro">
+    {% if author.photo_url %}<img class="author-photo" src="{{ author.photo_url }}" alt="Portrait of {{ author.name }}" loading="lazy">{% else %}<div class="author-photo-placeholder" aria-hidden="true">{{ author.name|slice:':1' }}</div>{% endif %}
+    <div class="author-title-block">
+      <p class="eyebrow">AUTHOR</p>
+      <h1>{{ author.name }}</h1>
+      {% if author.birth_date or author.death_date %}<p class="subtle">{% if author.birth_date %}Born {{ author.birth_date|uk_date }}{% endif %}{% if author.birth_date and author.death_date %} · {% endif %}{% if author.death_date %}Died {{ author.death_date|uk_date }}{% endif %}</p>{% endif %}
+    </div>
+  </div>
+  <div class="profiles author-profiles" aria-label="Author statistics profile">
+    <span>Reading stats for</span>
+    {% for reader in profiles %}<a class="profile-pill{% if reader == profile %} selected{% endif %}" href="?user={{ reader.id }}">{{ reader.first_name|default:reader.username }}</a>{% endfor %}
+  </div>
+  <div class="metrics author-metrics">
+    <article><span>Books read</span><strong>{{ books_read|intcomma }}</strong></article>
+    <article><span>Read sessions</span><strong>{{ read_count|intcomma }}</strong></article>
+    <article><span>Pages read</span><strong>{{ total_pages|intcomma }}</strong></article>
+    <article><span>Average rating</span><strong>{% if average_rating != None %}{{ average_rating }}/10{% else %}—{% endif %}</strong></article>
+  </div>
+  {% if author.bio %}<div class="synopsis author-bio">{{ author.bio|linebreaks }}</div>{% else %}<p class="subtle">No biography is saved for this author yet.</p>{% endif %}
+  <div class="author-sources">
+    {% if author.wikipedia_url %}<a class="small-action" href="{{ author.wikipedia_url }}" target="_blank" rel="noopener">Wikipedia</a>{% endif %}
+    {% if author.openlibrary_id %}<a class="small-action" href="https://openlibrary.org/authors/{{ author.openlibrary_id }}" target="_blank" rel="noopener">Open Library author page</a>{% endif %}
+    <form method="post" action="{% url 'refresh_author_biography' author.id %}?user={{ profile.id }}">{% csrf_token %}<button class="small-action" type="submit">{% if author.bio %}Update biography and photo{% else %}Find biography and photo{% endif %}</button></form>
+    {% if author.photo_url %}<span class="photo-credit">{% if 'covers.openlibrary.org' in author.photo_url %}Portrait via Open Library{% else %}Portrait via Wikipedia{% endif %}</span>{% endif %}
+  </div>
+</section>
+
+{% if currently_reading %}
+<section class="author-reading">
+  <div class="section-heading"><h2>Currently reading</h2><span class="result-count">{{ currently_reading|length|intcomma }} books</span></div>
+  <div class="library-grid author-book-grid">{% for item in currently_reading %}{% include 'library/partials/author_status_book.html' with item=item status_label='Currently reading' %}{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if books %}
+<section class="author-reading">
+  <div class="section-heading"><h2>Has read</h2><span class="result-count">{{ books_read|intcomma }} unique books</span></div>
+  <div class="library-grid author-book-grid">
+    {% for item in books %}
+      <a class="library-book author-book" href="{% url 'book_detail' item.book.id %}?user={{ profile.id }}">
+        {% if item.book.cover_url %}<img src="{{ item.book.cover_card_url }}" alt="Cover of {{ item.book.title }}" loading="lazy">{% else %}<div class="cover-placeholder">{{ item.book.title }}</div>{% endif %}
+        <h2>{{ item.book.title }}</h2>
+        <p>{% if item.book.published_year %}First published {{ item.book.published_year }}{% endif %}</p>
+        {% if item.rating %}<span class="book-rating">{{ item.rating|rating_stars }}</span>{% endif %}
+        <span class="author-book-meta">{{ item.pages_read|intcomma }} pages across {{ item.read_count|intcomma }} read{{ item.read_count|pluralize }}{% if item.latest_read %} · last read {{ item.latest_read|date:'d/m/Y' }}{% endif %}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if want_to_read %}
+<section class="author-reading">
+  <div class="section-heading"><h2>Wants to read</h2><span class="result-count">{{ want_to_read|length|intcomma }} books</span></div>
+  <div class="library-grid author-book-grid">{% for item in want_to_read %}{% include 'library/partials/author_status_book.html' with item=item status_label='Want to read' %}{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if did_not_finish %}
+<section class="author-reading">
+  <div class="section-heading"><h2>Did not finish</h2><span class="result-count">{{ did_not_finish|length|intcomma }} books</span></div>
+  <div class="library-grid author-book-grid">{% for item in did_not_finish %}{% include 'library/partials/author_status_book.html' with item=item status_label='Did not finish' %}{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if not currently_reading and not books and not want_to_read and not did_not_finish %}<p class="empty author-empty">No books by this author are in this reader’s library.</p>{% endif %}
+{% endblock %}

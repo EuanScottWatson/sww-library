@@ -1,0 +1,224 @@
+{% extends 'library/base.html' %}
+{% load humanize static %}
+{% block title %}Statistics · The SWW Library{% endblock %}
+{% block body_class %}stats-page{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'stats.css' %}?v=21">{% endblock %}
+{% block content %}
+
+<section class="stats-head" id="stats-top">
+  <div>
+    <p class="eyebrow">READING STATISTICS</p>
+    <h1>Statistics</h1>
+    <p class="lede">Completed reading records, including rereads.</p>
+  </div>
+  <div class="stat-total">
+    <strong>{{ total_books|intcomma }}</strong>
+    <span>finished reads<br>{{ total_pages|intcomma }} pages</span>
+  </div>
+</section>
+
+<section class="profiles" aria-label="Statistics profile and year">
+  <span>Viewing</span>
+  {% for user in profiles %}
+    <a class="profile-pill {% if user == profile %}selected{% endif %}" href="?user={{ user.id }}#stats-top">
+      {{ user.first_name|default:user.username }}
+    </a>
+  {% endfor %}
+  <span class="profile-spacer"></span>
+  {% for year in years %}
+    <a class="year-link {% if year == selected_year %}active{% endif %}" href="?user={{ profile.id }}&year={{ year }}&drill_year={{ year }}#reading-history">
+      {{ year }}
+    </a>
+  {% endfor %}
+</section>
+
+<section class="stats-grid">
+  <article class="panel wide">
+    <div class="panel-heading">
+      <div><p class="eyebrow">ALL YEARS · {{ profile.first_name|default:profile.username }}</p><h2>Reading by year</h2></div>
+      <p class="subtle">Select a year to see its reading records.</p>
+    </div>
+    <div class="annual-list">
+      {% for item in annual %}
+        <a class="annual-row{% if selected_year == item.year %} current-year{% endif %}"
+           href="?user={{ profile.id }}&year={{ item.year }}&drill_year={{ item.year }}#reading-history"
+           aria-label="Show {{ item.books|intcomma }} reading records and {{ item.pages|intcomma }} pages from {{ item.year }}">
+          <b>{{ item.year }}</b>
+          <span class="annual-bars" aria-hidden="true">
+            <span class="annual-books" style="width:{% widthratio item.books max_year_books 100 %}%"></span>
+            <span class="annual-pages" style="width:{% widthratio item.pages max_year_pages 100 %}%"></span>
+          </span>
+          <small>{{ item.books|intcomma }} reads · {{ item.pages|intcomma }} pages</small>
+        </a>
+      {% empty %}
+        <p class="empty">No completed reads.</p>
+      {% endfor %}
+    </div>
+    <p class="legend"><i class="lime-dot"></i> Reads <i class="coral-dot"></i> Pages</p>
+  </article>
+
+  <article class="panel">
+    <div class="panel-heading"><div><p class="eyebrow">{{ selected_year }}</p><h2>Reads by month</h2></div></div>
+    <div class="bar-chart compact">
+      {% for item in months %}
+        <a class="bar-unit drill-bar" href="?user={{ profile.id }}&year={{ selected_year }}&drill_year={{ selected_year }}&drill_month={{ item.number }}#reading-history" title="Show {{ item.books|intcomma }} reads in {{ item.label }} {{ selected_year }}">
+          <span class="bar" style="height:{% widthratio item.books max_month_books 100 %}%"><span>{% if item.books %}{{ item.books|intcomma }}{% endif %}</span></span>
+          <small>{{ item.label }}</small>
+        </a>
+      {% endfor %}
+    </div>
+    <div class="month-values">
+      {% for item in months %}
+        <a href="?user={{ profile.id }}&year={{ selected_year }}&drill_year={{ selected_year }}&drill_month={{ item.number }}#reading-history" title="Show reads from {{ item.label }} {{ selected_year }}"><span>{{ item.label }}</span><strong>{{ item.books|intcomma }}</strong></a>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="panel-heading"><div><p class="eyebrow">{{ selected_year }}</p><h2>Pages by month</h2></div></div>
+    <div class="bar-chart compact coral-bars">
+      {% for item in months %}
+        <a class="bar-unit drill-bar" href="?user={{ profile.id }}&year={{ selected_year }}&drill_year={{ selected_year }}&drill_month={{ item.number }}#reading-history" title="Show {{ item.pages|intcomma }} pages read in {{ item.label }} {{ selected_year }}">
+          <span class="bar" style="height:{% widthratio item.pages max_month_pages 100 %}%"><span>{% if item.pages %}{{ item.pages|intcomma }}{% endif %}</span></span>
+          <small>{{ item.label }}</small>
+        </a>
+      {% endfor %}
+    </div>
+    <div class="month-values">
+      {% for item in months %}
+        <a href="?user={{ profile.id }}&year={{ selected_year }}&drill_year={{ selected_year }}&drill_month={{ item.number }}#reading-history" title="Show reads from {{ item.label }} {{ selected_year }}"><span>{{ item.label }}</span><strong>{{ item.pages|intcomma }}</strong></a>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="panel wide">
+    <div class="panel-heading"><div><p class="eyebrow">ALL YEARS</p><h2>Cumulative pages</h2></div></div>
+    <p class="subtle">Tap a month on the chart to compare years.</p><div class="line-chart-wrap"><svg class="line-chart" id="cumulative-chart" viewBox="0 0 900 300" role="group" aria-label="Cumulative pages read by month"></svg></div>
+  </article>
+
+  <div class="breakdown-layout wide">
+    <article class="panel">
+      <div class="panel-heading">
+        <div><p class="eyebrow">{{ profile.first_name|default:profile.username }} · ALL YEARS</p><h2>Reading by shelf</h2></div>
+      </div>
+      <p class="subtle drill-help">Counts include rereads. Books without a shelf are left out.</p>
+      <div class="shelf-breakdown">
+        {% for item in shelf_breakdown %}
+          <a class="shelf-breakdown-row" href="?user={{ profile.id }}&year={{ selected_year }}&drill_shelf={{ item.id }}#reading-history" title="Show {{ item.reads|intcomma }} reads on {{ item.name }}">
+            <span class="shelf-name">{{ item.name }}</span>
+            <span class="shelf-track"><i style="width:{% widthratio item.reads max_shelf_reads 100 %}%"></i></span>
+            <strong>{{ item.reads|intcomma }} reads</strong>
+            <small>{{ item.books|intcomma }} books · {{ item.pages|intcomma }} pages{% if item.average != None %} · {{ item.average }}/10{% endif %}</small>
+          </a>
+        {% empty %}
+          <p class="empty">No completed reads are on this profile's shelves.</p>
+        {% endfor %}
+      </div>
+    </article>
+
+    <div class="breakdown-side-stack">
+      <article class="panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">3+ RATED BOOKS · ALL YEARS</p><h2>Top rated authors</h2></div>
+        </div>
+        <p class="subtle drill-help">Select an author to see every read, including rereads.</p>
+        <div class="rating-list">
+          {% for item in rating_authors %}
+            <div class="rating-breakdown-row">
+              <a class="author-stats-link" href="{% url 'author_detail' item.id %}?user={{ profile.id }}">{{ item.name }}</a>
+              <span class="rating-track"><b style="width:{% widthratio item.average max_author_rating 100 %}%"></b></span>
+              <strong>{{ item.average }}/10</strong>
+              <a class="author-drill-link" href="?user={{ profile.id }}&year={{ selected_year }}&drill_author={{ item.id }}#reading-history" title="Show {{ item.count|intcomma }} rated books by {{ item.name }}">{{ item.count|intcomma }} books</a>
+            </div>
+          {% empty %}
+            <p class="empty">No author has three rated books yet.</p>
+          {% endfor %}
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">ALL YEARS</p><h2>Longest reads</h2></div></div>
+        <div class="longest-list">
+          {% for item in longest_reads %}
+            <div class="longest-row">
+              <span><a class="stats-book-link" href="{% url 'book_detail' item.book_id %}?user={{ profile.id }}">{{ item.title }}</a>{% if item.authors %} <small class="longest-author">({% for author in item.authors %}<a class="history-author-link" href="{% url 'author_detail' author.id %}?user={{ profile.id }}">{{ author.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %})</small>{% endif %}</span>
+              <div class="longest-track" role="img" aria-label="{{ item.pages|intcomma }} of {{ max_book_pages|intcomma }} pages"><b style="width:{% widthratio item.pages max_book_pages 100 %}%"></b></div>
+              <strong>{{ item.pages|intcomma }} pages</strong>
+            </div>
+          {% empty %}
+            <p class="empty">No completed reads.</p>
+          {% endfor %}
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="panel reading-timeline">
+  <div class="panel-heading"><div><p class="eyebrow">ALL YEARS · {{ profile.first_name|default:profile.username }}</p><h2>Reading timeline</h2><p class="subtle">Scroll across for earlier dates and down for more books. Each reread has its own bar.</p></div></div>
+  {% if timeline.reads %}
+    <div class="timeline-scroll" id="reading-timeline" tabindex="0" aria-label="Scrollable reading timeline">
+      <div class="timeline-content" style="--timeline-width:{{ timeline.width }}px">
+        <div class="timeline-header"><div class="timeline-label timeline-corner">Book</div><div class="timeline-axis">{% for month in timeline.months %}<span class="timeline-month{% if month.year_start %} year-start{% endif %}" style="left:{{ month.offset }}px">{{ month.label }}</span>{% endfor %}</div></div>
+        {% for item in timeline.reads %}
+          <div class="timeline-row"><div class="timeline-label"><a href="{% url 'book_detail' item.book_id %}?user={{ item.user_id }}" title="{{ item.title }}">{{ item.title }}</a><small>{% for author in item.authors %}<a href="{% url 'author_detail' author.id %}?user={{ item.user_id }}">{{ author.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% if item.authors %} · {% endif %}{{ item.reader }}</small></div><div class="timeline-track"><span class="timeline-bar{% if item.ongoing %} ongoing{% endif %}" style="left:{{ item.offset }}px;width:{{ item.width }}px" role="button" tabindex="0" aria-label="{{ item.title }}: {{ item.started_on|date:'d/m/Y' }} to {% if item.ongoing %}today{% else %}{{ item.finished_on|date:'d/m/Y' }}{% endif %}, {{ item.duration_days|intcomma }} inclusive day{{ item.duration_days|pluralize }}" title="{{ item.title }} · {{ item.started_on|date:'d/m/Y' }} – {% if item.ongoing %}today{% else %}{{ item.finished_on|date:'d/m/Y' }}{% endif %} · {{ item.duration_days|intcomma }} inclusive day{{ item.duration_days|pluralize }}"></span></div></div>
+        {% endfor %}
+      </div>
+    </div>
+    <p class="timeline-legend"><span class="timeline-swatch"></span> Finished read <span class="timeline-swatch ongoing"></span> Currently reading</p>
+  {% else %}
+    <p class="empty">No reading dates recorded yet.</p>
+  {% endif %}
+</section>
+
+<section class="panel reading-history" id="reading-history">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow">{% if history_filtered %}{{ history_scope }}{% else %}{{ profile.first_name|default:profile.username }}{% endif %}</p>
+      <h2>Reading history</h2>
+      {% if history_filtered %}
+        <p class="subtle">{{ history_count|intcomma }} reads · {{ history_pages|intcomma }} pages · <a class="clear-drilldown" href="?user={{ profile.id }}&year={{ selected_year }}#reading-history">Clear selection</a></p>
+      {% else %}
+        <p class="subtle">All completed reads and current reading records. Rereads appear as separate rows.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="history-table-scroll" tabindex="0" role="region" aria-label="Reading records, scroll sideways for more columns">
+    <table class="history-table">
+      <thead>
+        <tr>
+          <th scope="col"><button class="history-sort" type="button" data-sort-type="date">Date read</button></th>
+          <th scope="col"><button class="history-sort" type="button" data-sort-type="text">Book</button></th>
+          <th scope="col"><button class="history-sort" type="button" data-sort-type="text">Author</button></th>
+          <th scope="col"><button class="history-sort" type="button" data-sort-type="number">First published</button></th>
+          <th scope="col"><button class="history-sort" type="button" data-sort-type="number">Pages read</button></th>
+          <th scope="col"><button class="history-sort" type="button" data-sort-type="number">Total pages</button></th>
+          <th scope="col"><button class="history-sort" type="button" data-sort-type="number">Progress</button></th>
+          <th scope="col"><button class="history-sort" type="button" data-sort-type="text">Review</button></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in reading_history %}
+          <tr data-ongoing="{{ row.ongoing|yesno:'true,false' }}">
+            <td data-sort-value="{% if row.finish_date %}{{ row.finish_date|date:'Y-m-d' }}{% elif row.start_date %}{{ row.start_date|date:'Y-m-d' }}{% endif %}">{% if row.ongoing %}{% if row.start_date %}Started {{ row.start_date|date:'d/m/Y' }}{% else %}Start date not recorded{% endif %}{% elif row.start_date and row.finish_date %}{{ row.start_date|date:'d/m/Y' }} – {{ row.finish_date|date:'d/m/Y' }}{% elif row.start_date %}Started {{ row.start_date|date:'d/m/Y' }}{% else %}Date not recorded{% endif %}</td>
+            <td class="history-title"><a class="stats-book-link" href="{% url 'book_detail' row.book_id %}?user={{ row.reader_id }}">{{ row.title }}</a></td>
+            <td>{% for author in row.authors %}<a class="history-author-link" href="{% url 'author_detail' author.id %}?user={{ row.reader_id }}">{{ author.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+            <td data-sort-value="{{ row.published_year|default_if_none:'' }}">{{ row.published_year|default:'—' }}</td>
+            <td data-sort-value="{{ row.pages_read }}">{{ row.pages_read|intcomma }}</td>
+            <td data-sort-value="{{ row.total_pages|default_if_none:'' }}">{% if row.total_pages %}{{ row.total_pages|intcomma }}{% else %}—{% endif %}</td>
+            <td data-sort-value="{{ row.progress_percent|default_if_none:'' }}">{% if row.progress_percent != None %}{{ row.progress_percent }}%{% else %}—{% endif %}</td>
+            <td>{% if row.rating %}<strong>{{ row.rating }}/10</strong>{% endif %}{% if row.review %}<div class="history-review">{{ row.review|linebreaksbr }}</div>{% elif not row.rating %}—{% endif %}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="empty">No reading records match this selection.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script src="{% static 'table-sort.js' %}?v=2"></script>
+{{ cumulative_lines|json_script:'cumulative-data' }}
+<script src="{% static 'charts.js' %}?v=13"></script>
+<script src="{% static 'reading-timeline.js' %}?v=2"></script>
+{% endblock %}

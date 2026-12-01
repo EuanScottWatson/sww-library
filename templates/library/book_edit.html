@@ -1,0 +1,22 @@
+{% extends 'library/base.html' %}
+{% block title %}Edit {{ book.title }} · The SWW Library{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'book_detail' book.id %}?user={{ profile.id }}">← Back to {{ book.title }}</a>
+<div class="form-heading"><p class="eyebrow">CATALOGUE</p><h1>Edit book details</h1><p class="lede">These catalogue details are shared by both readers. The publication year means the year the book was first published, not the year of this edition.</p></div>
+<form class="entry-form" method="post" action="?user={{ profile.id }}">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <section class="panel form-panel">
+    <div class="form-grid">
+      {% for field in form %}
+        <div class="form-field{% if field.name == 'synopsis' or field.name == 'author_names' or field.name == 'cover_url' or field.name == 'locked_fields' %} full{% endif %}">
+          {{ field.label_tag }}{{ field }}
+          {% if field.help_text %}<p class="subtle">{{ field.help_text }}</p>{% endif %}
+          {{ field.errors }}
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+  <div class="reading-form-actions"><button class="button" type="submit">Save book details</button><a class="small-action" href="{% url 'book_identify' book.id %}">Choose cover / edition</a></div>
+</form>
+{% endblock %}

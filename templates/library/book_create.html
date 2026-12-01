@@ -1,0 +1,28 @@
+{% extends 'library/base.html' %}
+{% load static %}
+{% block title %}Add book · The SWW Library{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'book_list' %}">← Back to library</a>
+<div class="form-heading"><p class="eyebrow">CATALOGUE</p><h1>Add a book</h1><p class="lede">Enter a paperback ISBN to fill the book details. You can correct anything missing or wrong before saving. Your own page count takes priority.</p></div>
+<form class="panel isbn-lookup" method="get" data-isbn-lookup><label for="lookup-isbn">Paperback ISBN</label><div><input id="lookup-isbn" name="isbn" value="{{ entered_isbn }}" placeholder="ISBN-10 or ISBN-13"><input type="hidden" name="user" value="{{ profile.id }}"><button type="submit">Fill book details</button></div><div class="isbn-lookup-progress" role="status" aria-live="polite" hidden><span class="loading-spinner" aria-hidden="true"></span><span data-lookup-message>Looking up book details and covers…</span></div></form>
+{% if lookup_error %}<p class="notice">{{ lookup_error }}</p>{% endif %}
+{% if metadata %}<div class="metadata-found"><p>Found {{ metadata.title }}{% if metadata.author %} by {{ metadata.author }}{% endif %}. Review the details, choose a cover if you want one, then add your reading record.</p></div>{% endif %}
+{% if existing_book %}<p class="notice">Already in the library: <a href="{% url 'book_detail' existing_book.id %}">{{ existing_book.title }}</a>. Add a reading record there.</p>{% endif %}
+<form class="entry-form" method="post" data-reading-form>
+  {% csrf_token %}
+  <section class="panel form-panel"><h2>Book</h2>{{ book_form.non_field_errors }}<div class="form-grid">
+    {% for field in book_form %}{% if not field.is_hidden %}<div class="form-field {% if field.name == 'synopsis' %}full{% endif %}">{{ field.label_tag }}{{ field }}{% if field.help_text %}<p class="subtle">{{ field.help_text }}</p>{% endif %}{{ field.errors }}</div>{% endif %}{% endfor %}
+    {{ book_form.cover_url }}{{ book_form.lookup_token }}
+  </div></section>
+  {% if book_form.cover_url.errors %}{{ book_form.cover_url.errors }}{% endif %}
+  <section id="new-book-search" class="panel cover-picker" data-discovery-url="{% url 'discover_books' %}" hidden><div class="panel-heading"><h2>Choose a cover</h2><span class="subtle cover-option-count"></span></div><div data-source-status></div><div class="cover-choice-grid"></div><p class="empty cover-empty" hidden>No cover images loaded.</p></section>
+  <section class="panel form-panel"><h2>Reading</h2>{{ reading_form.non_field_errors }}<div class="form-grid">
+    {% for field in reading_form %}{% if field.name != 'user' or not request.user.is_authenticated %}{% if field.name == 'rating' %}{% include 'library/rating_field.html' with rating_field=field %}{% else %}<div class="form-field {% if field.name == 'notes' %}full{% endif %}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endif %}{% endfor %}
+  </div></section>
+  <button class="button" type="submit">Add book</button>
+</form>
+<script src="{% static 'cover-picker.js' %}?v=7"></script>
+<script src="{% static 'reading-form.js' %}?v=4"></script>
+<script src="{% static 'discovery.js' %}"></script>
+<script src="{% static 'book-create.js' %}?v=2"></script>
+{% endblock %}

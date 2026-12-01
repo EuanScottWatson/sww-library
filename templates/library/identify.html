@@ -1,0 +1,33 @@
+{% extends 'library/base.html' %}
+{% load static %}
+{% block title %}Identify {{ book.title }} · The SWW Library{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'book_detail' book.id %}">← Back to {{ book.title }}</a>
+<header class="identify-head">
+  <p class="eyebrow">BOOK DETAILS</p>
+  <h1>Identify book</h1>
+  <p class="lede">Search by paperback ISBN to find covers, or search by title to change the paperback edition. Choosing an edition applies the cover shown beside it. Your recorded page count is kept.</p>
+  <div class="identify-search">
+    <form method="get" data-identify-search>
+      <label>Paperback ISBN<input name="isbn" value="{{ requested_isbn }}" placeholder="ISBN-10 or ISBN-13" required></label>
+      <button type="submit">Find covers</button>
+    </form>
+    <form method="get" data-identify-search>
+      <label>Book title<input name="q" value="{{ query }}" required></label>
+      <label>Author<input name="author" value="{{ author_query }}"></label>
+      <button type="submit">Find editions</button>
+    </form>
+  </div>
+</header>
+<section id="identify-results" aria-live="polite" aria-busy="true" data-discovery-url="{% url 'discover_books' %}" data-book-id="{{ book.id }}">
+  <div class="panel"><h2>Book sources</h2><div data-source-status></div></div>
+  <section class="panel cover-picker"><div class="panel-heading"><h2>Choose the cover to display</h2><span class="subtle cover-option-count"></span></div><p class="subtle">Choose any cover you want. Selecting a cover leaves your ISBN and page count as they are.</p>
+    <form method="post" data-cover-save>{% csrf_token %}<input type="hidden" name="provider" value="cover_selection"><input type="hidden" name="cover_url"><div class="cover-choice-grid"></div><p class="empty cover-empty" hidden>No cover images loaded. Try another ISBN or title.</p><button type="submit">Use selected cover</button></form>
+  </section>
+  <div data-edition-results></div>
+</section>
+<noscript><p class="notice">JavaScript is required to load edition and cover results.</p></noscript>
+<script src="{% static 'cover-picker.js' %}?v=7"></script>
+<script src="{% static 'discovery.js' %}"></script>
+<script src="{% static 'identify.js' %}?v=2"></script>
+{% endblock %}

@@ -1,0 +1,48 @@
+services:
+  library:
+    image: sww-library-library
+    build: .
+    container_name: sww-library
+    restart: unless-stopped
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+      DJANGO_DEBUG: "false"
+      DJANGO_REQUIRE_LOGIN: "true"
+      DJANGO_SECURE_COOKIES: ${DJANGO_SECURE_COOKIES:-false}
+      DJANGO_USE_WHITENOISE: "true"
+      STATICFILES_STORAGE: whitenoise.storage.CompressedManifestStaticFilesStorage
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,192.168.32.48}
+      DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-}
+      GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
+      SQLITE_PATH: /app/data/library.sqlite3
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
+      GUNICORN_THREADS: ${GUNICORN_THREADS:-4}
+      LIBRARY_BACKUP_RETAIN: ${LIBRARY_BACKUP_RETAIN:-30}
+    ports:
+      - "${LIBRARY_PORT:-3000}:8000"
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/accounts/login/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  maintenance:
+    image: sww-library-library
+    container_name: sww-library-maintenance
+    restart: unless-stopped
+    entrypoint: ["python", "manage.py", "library_maintenance"]
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env}
+      DJANGO_DEBUG: "false"
+      SQLITE_PATH: /app/data/library.sqlite3
+      LIBRARY_BACKUP_DIR: /app/data/backups
+      LIBRARY_BACKUP_RETAIN: ${LIBRARY_BACKUP_RETAIN:-30}
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      library:
+        condition: service_healthy
+    stop_grace_period: 45s

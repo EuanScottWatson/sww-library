@@ -1,0 +1,39 @@
+{% extends 'library/base.html' %}
+{% load humanize library_extras %}
+{% block title %}Library · The SWW Library{% endblock %}
+{% block content %}
+<section class="library-head"><p class="eyebrow">CATALOGUE</p><div class="library-title-row"><h1>Library</h1><a class="button" href="{% url 'book_create' %}?user={{ profile.id }}">Add book</a></div><form method="get"><input name="q" value="{{ query }}" placeholder="Title, author or ISBN"><input type="hidden" name="user" value="{{ profile.id }}"><input type="hidden" name="sort" value="{{ sort }}">{% if selected_shelf %}<input type="hidden" name="shelf" value="{{ selected_shelf }}">{% endif %}<button>Search</button></form></section>
+<section class="profiles"><span>Ratings for</span>{% for user in profiles %}<a class="profile-pill {% if user == profile %}selected{% endif %}" href="{% querystring user=user.id author=None shelf=None %}">{{ user.first_name|default:user.username }}</a>{% endfor %}</section>
+<section class="browse-groups"><div class="panel"><h2>Authors read more than once</h2><div class="filter-list"><a class="filter-chip {% if not selected_author %}active{% endif %}" href="{% querystring author=None %}">All authors</a>{% for author in authors_read_again %}<span class="filter-chip author-filter-chip{% if selected_author == author.id|stringformat:'s' %} active{% endif %}"><a class="author-profile-link" href="{% url 'author_detail' author.id %}?user={{ profile.id }}">{{ author.name }}</a><a class="author-filter-count" href="{% querystring author=author.id %}" aria-label="Filter to {{ author.read_count|intcomma }} books by {{ author.name }}">{{ author.read_count|intcomma }}</a></span>{% empty %}<p class="empty">No repeat authors yet.</p>{% endfor %}</div></div><div class="panel"><h2>{{ profile.first_name|default:profile.username }}'s shelves</h2><div class="filter-list"><a class="filter-chip {% if not selected_shelf %}active{% endif %}" href="{% querystring shelf=None %}">All books</a>{% for shelf in shelves %}<a class="filter-chip {% if selected_shelf == shelf.id|stringformat:'s' %}active{% endif %}" href="{% querystring shelf=shelf.id %}">{{ shelf.name }} <span>{{ shelf.book_count|intcomma }}</span></a>{% empty %}<p class="empty">No shelves yet.</p>{% endfor %}</div></div></section>
+<div class="results-toolbar"><span class="result-count">{{ books|length|intcomma }} books</span><form class="sort-form" method="get"><input type="hidden" name="user" value="{{ profile.id }}">{% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}{% if selected_author %}<input type="hidden" name="author" value="{{ selected_author }}">{% endif %}{% if selected_shelf %}<input type="hidden" name="shelf" value="{{ selected_shelf }}">{% endif %}<label for="sort-books">Sort by</label><select id="sort-books" name="sort" onchange="this.form.submit()">{% for value, label in sort_options %}<option value="{{ value }}" {% if sort == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></form></div>
+<section class="library-grid">
+  {% for entry in books %}
+  {% with book=entry.book %}
+  <a class="library-book" href="{% url 'book_detail' book.id %}?user={{ profile.id }}">
+    {% if book.cover_url %}<img src="{{ book.cover_card_url }}" alt="Cover of {{ book.title }}" loading="lazy">{% else %}<div class="cover-placeholder">{{ book.title }}</div>{% endif %}
+    <div>
+      <h2>{{ book.title }}</h2>
+      <p>{% for author in book.authors.all %}{{ author.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      {% if entry.rating != None %}<span class="book-rating">{{ entry.rating|rating_stars }}</span>{% endif %}
+      <div class="book-facts">
+        <span>Pages: {{ entry.page_count|default:'Unknown'|intcomma }}</span>
+        <span>First published: {{ book.published_year|default:'Unknown' }}</span>
+        {% if entry.read_count > 1 %}<span>Read {{ entry.read_count|intcomma }} times</span>{% endif %}
+      </div>
+      <div class="library-progress">
+        <div class="library-progress-heading">
+          <span>{{ entry.status_label }}</span>
+          <strong>{% if entry.progress_percent != None %}{{ entry.progress_percent }}%{% else %}—{% endif %}</strong>
+        </div>
+        <div class="library-progress-track" role="progressbar" aria-label="Reading progress for {{ book.title }}" aria-valuemin="0" aria-valuemax="100"{% if entry.progress_percent != None %} aria-valuenow="{{ entry.progress_percent }}"{% endif %}>
+          <span style="width: {{ entry.progress_percent|default:0 }}%"></span>
+        </div>
+        <small>{{ entry.progress_pages }}</small>
+      </div>
+      {% if book.series %}<small>{{ book.series }} · #{{ book.series_number|floatformat:'-1' }}</small>{% endif %}
+    </div>
+  </a>
+  {% endwith %}
+  {% empty %}<p>No books found.</p>{% endfor %}
+</section>
+{% endblock %}

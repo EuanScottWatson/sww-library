@@ -1,0 +1,50 @@
+{% load static %}
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SWW Library">
+  <meta name="theme-color" content="#f9fcfc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#323d42" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="{% static 'app.webmanifest' %}">
+  <link rel="apple-touch-icon" href="{% static 'icons/apple-touch-icon.png' %}">
+  <title>{% block title %}The SWW Library{% endblock %}</title>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('sww-library-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = saved || (prefersDark ? 'dark' : 'light');
+      } catch {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'style.css' %}?v=31">
+  {% block styles %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'mobile.css' %}?v=2">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <header class="site-header" id="page-top" tabindex="-1"><a class="brand" href="{% url 'dashboard' %}"><span class="brand-mark">S</span><span>The SWW <strong>Library</strong></span></a>
+    <nav class="desktop-nav" aria-label="Main navigation"><a href="{% url 'dashboard' %}">Home</a><a href="{% url 'book_list' %}">Library</a><a href="{% url 'author_list' %}">Authors</a><a href="{% url 'stats' %}">Statistics</a><a href="{% url 'book_create' %}">Add book</a>{% if user.is_authenticated %}<form class="logout-form" method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form>{% endif %}</nav>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch colour mode"><span class="theme-toggle-icon" aria-hidden="true">◐</span><span class="theme-toggle-label">Colour mode</span></button>
+    <details class="phone-menu">
+      <summary>Menu</summary>
+      <nav aria-label="Phone navigation">
+        <a href="{% url 'dashboard' %}">Home</a>
+        <a href="{% url 'book_list' %}">Library</a>
+        <a href="{% url 'author_list' %}">Authors</a>
+        <a href="{% url 'stats' %}">Statistics</a>
+        <a href="{% url 'book_create' %}">Add book</a>
+        {% if user.is_authenticated %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form>{% endif %}
+      </nav>
+    </details>
+  </header>
+  {% if messages %}<div class="messages">{% for message in messages %}<p>{{ message }}</p>{% endfor %}</div>{% endif %}
+  <main>{% block content %}{% endblock %}</main>
+  <button class="back-to-top" id="back-to-top" type="button" aria-label="Back to top" hidden>↑</button>
+  <script src="{% static 'back-to-top.js' %}?v=1"></script>
+  <script src="{% static 'theme.js' %}?v=2"></script>
+</body>
+</html>

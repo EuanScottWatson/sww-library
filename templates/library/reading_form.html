@@ -1,0 +1,15 @@
+{% extends 'library/base.html' %}
+{% load static %}
+{% block title %}{% if editing %}Edit reading{% else %}Add reading{% endif %} · {{ book.title }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'book_detail' book.id %}">← Back to {{ book.title }}</a>
+<div class="form-heading"><p class="eyebrow">READING TRACKER</p><h1>{% if editing %}Edit reading{% else %}Add reading{% endif %}</h1><p class="lede">{{ book.title }} · {% for author in book.authors.all %}{{ author.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p></div>
+<form class="entry-form" method="post" data-reading-form data-total-pages="{{ book.effective_page_count|default_if_none:'' }}">
+  {% csrf_token %}
+  <section class="panel form-panel"><h2>Reading details</h2>{{ form.non_field_errors }}<div class="form-grid">
+    {% for field in form %}{% if field.name != 'user' or not request.user.is_authenticated %}{% if field.name == 'rating' %}{% include 'library/rating_field.html' with rating_field=field %}{% else %}<div class="form-field {% if field.name == 'notes' %}full{% endif %}">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endif %}{% endfor %}
+  </div></section>
+  <div class="reading-form-actions"><button class="button" type="submit">Save reading</button>{% if editing and record.status == 'reading' %}<button class="button reading-finish" type="submit" name="finish_now" value="1">I'm finished</button>{% endif %}</div>
+</form>
+<script src="{% static 'reading-form.js' %}?v=5"></script>
+{% endblock %}

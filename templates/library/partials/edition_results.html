@@ -1,0 +1,13 @@
+{% load humanize %}
+{% if choices %}
+<details class="panel edition-picker identify-results" {% if not requested_isbn %}open{% endif %}>
+  <summary><span class="eyebrow">PAPERBACK EDITIONS</span><strong>{{ choices|length|intcomma }} editions found</strong></summary>
+  <div class="edition-list">
+    {% for choice in choices %}{% with edition=choice.summary %}<article class="edition-row">
+      {% if edition.cover_url %}<img src="{{ edition.cover_url }}" alt="Cover of {{ edition.title }}" loading="lazy">{% else %}<span class="edition-cover-placeholder">No cover</span>{% endif %}
+      <div><strong>{{ edition.title }}</strong>{% if edition.id == book.openlibrary_edition_id %}<span class="current-edition">Current</span>{% endif %}<p>{{ edition.publisher|default:'Publisher unknown' }} · {{ edition.published|default:'Date unknown' }}{% if edition.pages %} · {{ edition.pages|intcomma }} pages{% endif %}</p><small>ISBN {{ edition.isbn13 }} · {{ edition.physical_format|default:'Binding not listed' }}</small></div>
+      <form method="post">{% csrf_token %}<input type="hidden" name="work_id" value="{{ choice.work_id }}"><input type="hidden" name="edition_id" value="{{ edition.id }}"><input type="hidden" name="cover_url" value="{{ edition.cover_url }}">{% if not edition.physical_format %}<input type="hidden" name="requested_isbn" value="{{ edition.isbn13 }}"><label class="binding-confirm"><input name="confirm_paperback" type="checkbox" required> This is my paperback</label>{% endif %}<label class="edition-pages">Custom page count<input name="page_count" type="number" min="1" max="1000000" placeholder="{{ book.page_count|default:'Unknown' }}"></label><button type="submit">Use edition</button></form>
+    </article>{% endwith %}{% endfor %}
+  </div>
+</details>
+{% endif %}

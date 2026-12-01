@@ -1,0 +1,14 @@
+.venv/
+# Runtime data contains the household database, backups, provider cache and keys.
+data/
+__pycache__/
+*.pyc
+data/google_books_api_key
+.env
+staticfiles/
+.ruff_cache/
+.DS_Store
+SESSION_MEMORY.md
+
+# Local project handoff contains household-specific notes.
+docs/PHONE_SUPPORT_HANDOFF.md

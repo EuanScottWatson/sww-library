@@ -1,0 +1,85 @@
+/* Phone layouts are kept together and loaded after page styles. Desktop keeps
+   its existing grids; wide tables and timelines scroll inside their panels. */
+.phone-menu { display: none; }
+main > *, .panel > *, .form-panel, .library-head { min-width: 0; }
+button, a, summary { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; }
+@media (max-width: 900px) {
+  .site-header { flex-wrap: wrap; gap: 12px; }
+  .site-header .desktop-nav { display: none; }
+  .phone-menu { display: block; }
+  .phone-menu summary { cursor: pointer; list-style: none; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--raised); }
+  .phone-menu summary::-webkit-details-marker { display: none; }
+  .phone-menu[open] { flex-basis: 100%; }
+  .phone-menu[open] summary { width: fit-content; margin-left: auto; }
+  .site-header .phone-menu nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 12px; width: 100%; }
+  .phone-menu nav a, .phone-menu nav button { display: block; width: 100%; padding: 12px; text-align: center; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--text); font: inherit; }
+  .phone-menu form { margin: 0; }
+}
+@media (max-width: 650px) {
+  html { -webkit-text-size-adjust: 100%; }
+  body { min-height: 100vh; min-height: 100dvh; }
+  .site-header { padding: max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left)); }
+  main { width: 100%; padding: 24px max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); }
+  .theme-toggle { min-width: 44px; min-height: 44px; padding: 10px; }
+  .theme-toggle-label { display: none; }
+  .brand { white-space: normal; min-width: 0; }
+  input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: 16px !important; max-width: 100%; }
+  input:not([type=checkbox]):not([type=radio]), select { min-height: 44px; }
+  button, .button, .small-action, .profile-pill, .year-link, .filter-chip, .back, summary { min-height: 44px; }
+  .small-action, .profile-pill, .year-link, .filter-chip, .back { display: inline-flex; align-items: center; }
+  .author-profile-link, .author-filter-count { padding: 12px 9px; }
+  .panel-heading, .section-heading, .library-title-row { flex-wrap: wrap; }
+  .metrics article { padding: 16px; }
+  .metrics strong { font-size: 28px; }
+  .sort-form { width: 100%; margin: 0; }
+  .sort-form select { flex: 1; min-width: 0; }
+  .filter-list { max-height: 230px; }
+  .reading-card-action { width: 100%; text-align: center; }
+  .reading-form-actions { display: grid; grid-template-columns: 1fr; }
+  .reading-form-actions button, .entry-form > .button { width: 100%; justify-self: stretch; }
+  .rating-star { width: 44px; height: 48px; }
+  .rating-star-outline, .rating-star-fill { font-size: 44px; }
+  .rating-stars { gap: 2px; }
+  .cover-choice-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .cover-choice { min-width: 0; grid-template-rows: auto 180px auto auto; padding: 8px; }
+  .cover-choice img { height: 180px; }
+  .cover-choice input { width: 22px; height: 22px; }
+  .source-status { flex-wrap: wrap; overflow-wrap: anywhere; }
+  .shelf-new input { min-width: 0; width: 100%; flex-basis: 100%; }
+  .shelf-choices label { min-height: 44px; }
+  .reader { flex-wrap: wrap; }
+  dd { overflow-wrap: anywhere; }
+  .metadata-comparison { min-width: 650px; }
+  .table-scroll, .history-table-scroll, .timeline-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .history-table th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+  .history-sort { min-height: 44px; }
+  .chart-tooltip { position: relative; width: 100%; left: auto !important; top: auto !important; margin-top: 12px; overflow-x: auto; }
+  .timeline-bar { cursor: pointer; }
+  .timeline-bar::after { content: ''; position: absolute; inset: -14px 0; }
+  .timeline-details { padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--raised); margin: 12px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* Shared scroll shortcut stays clear of the iPhone home indicator. */
+.back-to-top {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 26px;
+  box-shadow: 0 3px 12px #0002;
+}
+.back-to-top[hidden] { display: none; }
+.back-to-top:hover { background: var(--raised); }

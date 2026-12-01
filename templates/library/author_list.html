@@ -1,0 +1,50 @@
+{% extends 'library/base.html' %}
+{% load humanize %}
+{% block title %}Authors · The SWW Library{% endblock %}
+{% block content %}
+<section class="library-head author-directory-head">
+  <p class="eyebrow">CATALOGUE</p>
+  <div class="library-title-row"><h1>Authors</h1><span class="result-count">{{ authors|length|intcomma }} authors</span></div>
+</section>
+
+<section class="profiles" aria-label="Reading profile">
+  <span>Reading stats for</span>
+  {% for reader in profiles %}<a class="profile-pill{% if reader == profile %} selected{% endif %}" href="{% querystring user=reader.id %}">{{ reader.first_name|default:reader.username }}</a>{% endfor %}
+</section>
+
+<div class="results-toolbar author-directory-toolbar">
+  <form class="author-search" method="get">
+    <input type="hidden" name="user" value="{{ profile.id }}">
+    <label class="visually-hidden" for="author-query">Search authors</label>
+    <input id="author-query" name="q" value="{{ query }}" placeholder="Search authors">
+    <button type="submit">Search</button>
+  </form>
+  <form class="sort-form" method="get">
+    <input type="hidden" name="user" value="{{ profile.id }}">
+    {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+    <label for="sort-authors">Sort by</label>
+    <select id="sort-authors" name="sort" onchange="this.form.submit()">
+      {% for value, label in sort_options %}<option value="{{ value }}"{% if sort == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+
+<section class="library-grid author-directory-grid">
+  {% for entry in authors %}
+    <a class="author-card" href="{% url 'author_detail' entry.author.id %}?user={{ profile.id }}">
+      {% if entry.author.photo_url %}<img src="{{ entry.author.photo_url }}" alt="Portrait of {{ entry.author.name }}" loading="lazy">{% else %}<div class="author-card-placeholder" aria-hidden="true">{{ entry.author.name|slice:':1' }}</div>{% endif %}
+      <h2>{{ entry.author.name }}</h2>
+      {% if entry.author.birth_date or entry.author.death_date %}<p class="author-life-dates">{% if entry.author.birth_date %}Born {{ entry.author.birth_date }}{% endif %}{% if entry.author.death_date %}{% if entry.author.birth_date %} · {% endif %}Died {{ entry.author.death_date }}{% endif %}</p>{% endif %}
+      <dl class="author-card-stats">
+        <div><dt>Books in library</dt><dd>{{ entry.catalogue_books|intcomma }}</dd></div>
+        <div><dt>Books read</dt><dd>{{ entry.books_read|intcomma }}</dd></div>
+        <div><dt>Want to read</dt><dd>{{ entry.want_to_read|intcomma }}</dd></div>
+        <div><dt>Currently reading</dt><dd>{{ entry.currently_reading|intcomma }}</dd></div>
+        <div><dt>Read sessions</dt><dd>{{ entry.read_sessions|intcomma }}</dd></div>
+        <div><dt>Pages read</dt><dd>{{ entry.pages_read|intcomma }}</dd></div>
+        <div><dt>Did not finish</dt><dd>{{ entry.did_not_finish|intcomma }}</dd></div>
+      </dl>
+    </a>
+  {% empty %}<p class="empty">No authors match this search.</p>{% endfor %}
+</section>
+{% endblock %}
