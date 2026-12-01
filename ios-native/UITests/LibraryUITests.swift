@@ -46,16 +46,17 @@ final class LibraryUITests: XCTestCase {
         isbn.tap()
         isbn.typeText("9780140328721")
         web.buttons["Fill book details"].tap()
-        let title = web.textFields["Title"]
-        XCTAssertTrue(title.waitForExistence(timeout: 30))
-        let filled = expectation(for: NSPredicate(format: "value == %@", "Simulator ISBN Book"), evaluatedWith: title)
-        wait(for: [filled], timeout: 30)
+        let loaded = web.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Book details loaded")).firstMatch
+        XCTAssertTrue(loaded.waitForExistence(timeout: 30))
         let add = web.buttons["Add book"]
         scrollTo(add, in: web)
         add.tap()
         XCTAssertTrue(web.staticTexts["Book added."].waitForExistence(timeout: 30))
 
         app.tabBars.buttons["Library"].tap()
+        let backToLibrary = app.navigationBars.buttons["Library"]
+        XCTAssertTrue(backToLibrary.waitForExistence(timeout: 10))
+        backToLibrary.tap()
         XCTAssertTrue(app.staticTexts["Simulator ISBN Book"].waitForExistence(timeout: 30))
     }
 
